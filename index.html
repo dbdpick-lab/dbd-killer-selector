@@ -1,0 +1,1342 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DBD Killer Selector | 2026</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg-dark:    #0a0a0f;
+    --bg-card:    #12121a;
+    --bg-card2:   #1a1a26;
+    --bg-card3:   #0e0e18;
+    --red:        #c0392b;
+    --red-bright: #e74c3c;
+    --red-glow:   #ff2222;
+    --rust:       #8b3a2a;
+    --rust-light: #c0622a;
+    --gold:       #d4a843;
+    --text-main:  #e8e0d5;
+    --text-muted: #8a8070;
+    --text-dim:   #5a5048;
+    --border:     #2a2030;
+    --border-red: #4a1a1a;
+    --splus-color:#ff00ff;
+    --s-color:    #ff3c3c;
+    --a-color:    #ffcc00;
+    --b-color:    #99cc00;
+    --c-color:    #4da6ff;
+    --easy-color: #3cb371;
+    --med-color:  #ffa500;
+    --hard-color: #e74c3c;
+    --transition: 0.35s cubic-bezier(.4,0,.2,1);
+  }
+  html { scroll-behavior: smooth; }
+  body { background:var(--bg-dark); color:var(--text-main); font-family:'Segoe UI',system-ui,sans-serif; min-height:100vh; overflow-x:hidden; }
+
+  .fog-layer { position:fixed; inset:0; pointer-events:none; z-index:0; }
+  .fog-layer::before,.fog-layer::after { content:''; position:absolute; border-radius:50%; filter:blur(130px); opacity:0.07; animation:fogDrift 20s ease-in-out infinite alternate; }
+  .fog-layer::before { width:65vw; height:65vw; background:radial-gradient(circle,#8b2020 0%,transparent 70%); top:-15%; left:-10%; }
+  .fog-layer::after  { width:55vw; height:55vw; background:radial-gradient(circle,#3a1a50 0%,transparent 70%); bottom:-15%; right:-5%; animation-delay:-10s; animation-duration:25s; }
+  @keyframes fogDrift { 0%{transform:translate(0,0) scale(1)} 50%{transform:translate(3vw,3vh) scale(1.1)} 100%{transform:translate(-2vw,5vh) scale(0.93)} }
+  .scanlines { position:fixed; inset:0; background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,0.025) 2px,rgba(0,0,0,0.025) 4px); pointer-events:none; z-index:1; }
+
+  .app-wrapper { position:relative; z-index:2; max-width:1200px; margin:0 auto; padding:0 20px 60px; }
+
+  header { text-align:center; padding:50px 20px 30px; }
+  .header-icon { font-size:3rem; display:block; margin-bottom:10px; filter:drop-shadow(0 0 20px var(--red-glow)); animation:pulseIcon 3s ease-in-out infinite; }
+  @keyframes pulseIcon { 0%,100%{filter:drop-shadow(0 0 15px var(--red-glow));transform:scale(1)} 50%{filter:drop-shadow(0 0 35px var(--red-glow));transform:scale(1.06)} }
+  .site-title { font-size:clamp(1.8rem,5vw,3.2rem); font-weight:900; letter-spacing:0.05em; text-transform:uppercase; background:linear-gradient(135deg,#ff4444 0%,#d4a843 50%,#ff6622 100%); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; line-height:1.1; }
+  .site-subtitle { color:var(--text-muted); font-size:0.85rem; letter-spacing:0.18em; text-transform:uppercase; margin-top:8px; }
+  .header-divider { width:220px; height:1px; background:linear-gradient(90deg,transparent,var(--red),transparent); margin:20px auto 0; }
+
+  /* TIER LEGEND */
+  .tier-legend { display:flex; flex-wrap:wrap; gap:10px; margin-bottom:20px; padding:14px 18px; background:var(--bg-card); border:1px solid var(--border); border-radius:12px; }
+  .tier-legend-item { display:flex; align-items:center; gap:7px; font-size:0.73rem; color:var(--text-muted); }
+  .tier-dot { width:9px; height:9px; border-radius:50%; }
+  .dot-splus { background:var(--splus-color); box-shadow:0 0 6px var(--splus-color); }
+  .dot-s     { background:var(--s-color);     box-shadow:0 0 6px var(--s-color); }
+  .dot-a     { background:var(--a-color); }
+  .dot-b     { background:var(--b-color); }
+  .dot-c     { background:var(--c-color); }
+
+  /* FILTERS */
+  .filters-section { background:var(--bg-card); border:1px solid var(--border); border-radius:16px; padding:24px; margin-bottom:20px; position:relative; overflow:hidden; }
+  .filters-section::before { content:''; position:absolute; top:0; left:0; right:0; height:2px; background:linear-gradient(90deg,transparent,var(--red),var(--rust-light),transparent); }
+  .filters-title { font-size:0.72rem; text-transform:uppercase; letter-spacing:0.2em; color:var(--text-muted); margin-bottom:18px; display:flex; align-items:center; gap:10px; }
+  .filters-title::after { content:''; flex:1; height:1px; background:var(--border); }
+  .filters-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:18px; }
+  .filter-group label { display:block; font-size:0.7rem; text-transform:uppercase; letter-spacing:0.12em; color:var(--text-muted); margin-bottom:10px; }
+  .filter-buttons { display:flex; flex-wrap:wrap; gap:8px; }
+  .filter-btn { padding:7px 15px; border-radius:8px; border:1px solid var(--border); background:var(--bg-card2); color:var(--text-muted); font-size:0.78rem; font-weight:600; cursor:pointer; transition:var(--transition); letter-spacing:0.05em; text-transform:uppercase; white-space:nowrap; }
+  .filter-btn:hover { border-color:var(--red); color:var(--text-main); }
+  .filter-btn.active { border-color:var(--red-bright); background:rgba(231,76,60,0.15); color:var(--red-bright); }
+  .filter-btn[data-tier="S+"].active { border-color:var(--splus-color); color:var(--splus-color); background:rgba(255,0,255,0.12); box-shadow:0 0 14px rgba(255,0,255,0.3); }
+  .filter-btn[data-tier="S"].active  { border-color:var(--s-color);    color:var(--s-color);    background:rgba(255,60,60,0.12); }
+  .filter-btn[data-tier="A"].active  { border-color:var(--a-color);    color:var(--a-color);    background:rgba(255,204,0,0.12); }
+  .filter-btn[data-tier="B"].active  { border-color:var(--b-color);    color:var(--b-color);    background:rgba(153,204,0,0.12); }
+  .filter-btn[data-tier="C"].active  { border-color:var(--c-color);    color:var(--c-color);    background:rgba(77,166,255,0.12); }
+  .filter-btn[data-diff="Легко"].active  { border-color:var(--easy-color); color:var(--easy-color); background:rgba(60,179,113,0.12); }
+  .filter-btn[data-diff="Средне"].active { border-color:var(--med-color);  color:var(--med-color);  background:rgba(255,165,0,0.12); }
+  .filter-btn[data-diff="Сложно"].active { border-color:var(--hard-color); color:var(--hard-color); background:rgba(231,76,60,0.12); }
+  .filter-reset { margin-top:14px; font-size:0.73rem; color:var(--text-dim); background:none; border:none; cursor:pointer; text-decoration:underline; transition:color 0.2s; }
+  .filter-reset:hover { color:var(--text-muted); }
+
+  .search-wrap { position:relative; }
+  .search-input { width:100%; padding:10px 16px 10px 40px; background:var(--bg-card2); border:1px solid var(--border); border-radius:10px; color:var(--text-main); font-size:0.85rem; outline:none; transition:border-color 0.25s; }
+  .search-input:focus { border-color:var(--red); }
+  .search-input::placeholder { color:var(--text-dim); }
+  .search-icon { position:absolute; left:13px; top:50%; transform:translateY(-50%); font-size:1rem; pointer-events:none; opacity:0.4; }
+
+  /* BROWSE / SELECT */
+  .browse-section { background:var(--bg-card); border:1px solid var(--border); border-radius:16px; padding:20px 24px; margin-bottom:20px; position:relative; overflow:hidden; }
+  .browse-section::before { content:''; position:absolute; top:0; left:0; right:0; height:2px; background:linear-gradient(90deg,transparent,var(--gold),var(--rust-light),transparent); }
+  .browse-title { font-size:0.72rem; text-transform:uppercase; letter-spacing:0.2em; color:var(--text-muted); margin-bottom:14px; display:flex; align-items:center; gap:10px; }
+  .browse-title::before { content:'📋'; font-size:0.9rem; }
+  .browse-title::after  { content:''; flex:1; height:1px; background:var(--border); }
+
+  .killer-select-wrap { position:relative; }
+  .killer-select {
+    width:100%; padding:12px 44px 12px 16px;
+    background:var(--bg-card2); border:1px solid var(--border);
+    border-radius:10px; color:var(--text-main); font-size:0.9rem;
+    outline:none; cursor:pointer; appearance:none; -webkit-appearance:none;
+    transition:border-color 0.25s, box-shadow 0.25s;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%238a8070' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+    background-repeat:no-repeat; background-position:right 14px center;
+  }
+  .killer-select:focus { border-color:var(--gold); box-shadow:0 0 12px rgba(212,168,67,0.2); }
+  .killer-select option { background:#1a1a2a; color:var(--text-main); padding:8px; }
+  .killer-select optgroup { background:#0e0e18; color:var(--gold); font-weight:700; font-size:0.78rem; letter-spacing:0.1em; }
+
+  .browse-btn {
+    margin-top:12px; width:100%; padding:12px;
+    background:linear-gradient(135deg,#2a1a0a,#3a2010,#4a2a15);
+    border:1px solid rgba(212,168,67,0.3); border-radius:10px;
+    color:var(--gold); font-size:0.88rem; font-weight:700;
+    letter-spacing:0.1em; text-transform:uppercase; cursor:pointer;
+    transition:var(--transition); display:flex; align-items:center; justify-content:center; gap:10px;
+  }
+  .browse-btn:hover { border-color:var(--gold); background:linear-gradient(135deg,#3a2a0f,#5a3a18,#6a4a20); box-shadow:0 4px 20px rgba(212,168,67,0.2); transform:translateY(-1px); }
+  .browse-btn:active { transform:translateY(0); }
+
+  /* KILLER GRID PICKER */
+  .killer-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(80px,1fr)); gap:8px; margin-top:14px; max-height:0; overflow:hidden; transition:max-height 0.4s ease; }
+  .killer-grid.open { max-height:600px; overflow-y:auto; }
+  .killer-grid-item {
+    display:flex; flex-direction:column; align-items:center; gap:5px;
+    padding:8px 4px; border-radius:10px; border:1px solid var(--border);
+    background:var(--bg-card2); cursor:pointer; transition:var(--transition);
+    text-align:center;
+  }
+  .killer-grid-item:hover { border-color:var(--rust-light); background:rgba(139,58,42,0.15); transform:translateY(-2px); }
+  .killer-grid-item.active-pick { border-color:var(--gold); background:rgba(212,168,67,0.12); box-shadow:0 0 10px rgba(212,168,67,0.2); }
+  .killer-grid-portrait {
+    width:52px; height:52px; border-radius:50%; overflow:hidden;
+    border:2px solid var(--border); background:#090910;
+    display:flex; align-items:center; justify-content:center;
+    font-size:1.4rem; transition:border-color 0.25s;
+    flex-shrink:0;
+  }
+  .killer-grid-item:hover .killer-grid-portrait { border-color:var(--rust-light); }
+  .killer-grid-item.active-pick .killer-grid-portrait { border-color:var(--gold); }
+  .killer-grid-portrait img { width:100%; height:100%; object-fit:cover; object-position:top center; display:block; }
+  .killer-grid-name { font-size:0.62rem; color:var(--text-muted); line-height:1.2; max-width:76px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .killer-grid-tier { font-size:0.58rem; font-weight:800; letter-spacing:0.05em; }
+  .gtier-Splus { color:var(--splus-color); }
+  .gtier-S     { color:var(--s-color); }
+  .gtier-A     { color:var(--a-color); }
+  .gtier-B     { color:var(--b-color); }
+  .gtier-C     { color:var(--c-color); }
+
+  /* ACTION */
+  .action-area { text-align:center; margin-bottom:28px; display:flex; flex-direction:column; align-items:center; gap:12px; }
+  .roll-btn {
+    position:relative; display:inline-flex; align-items:center; gap:12px;
+    padding:18px 52px; font-size:1.05rem; font-weight:800;
+    text-transform:uppercase; letter-spacing:0.12em; color:#fff;
+    background:linear-gradient(135deg,#8b1a1a 0%,#c0392b 50%,#e74c3c 100%);
+    border:none; border-radius:12px; cursor:pointer; overflow:hidden;
+    transition:var(--transition);
+    box-shadow:0 4px 28px rgba(192,57,43,0.45),0 0 0 1px rgba(231,76,60,0.3);
+  }
+  .roll-btn::before { content:''; position:absolute; inset:0; background:linear-gradient(135deg,transparent 0%,rgba(255,255,255,0.12) 50%,transparent 100%); transform:translateX(-100%) skewX(-15deg); transition:transform 0.6s ease; }
+  .roll-btn:hover::before { transform:translateX(150%) skewX(-15deg); }
+  .roll-btn:hover { transform:translateY(-2px); box-shadow:0 8px 36px rgba(192,57,43,0.65); }
+  .roll-btn:active { transform:translateY(0); }
+  .roll-btn.spinning { animation:btnPop 0.4s ease; }
+  @keyframes btnPop { 0%{transform:scale(0.95)} 60%{transform:scale(1.05)} 100%{transform:scale(1)} }
+  .roll-icon { font-size:1.4rem; }
+  .roll-btn.spinning .roll-icon { animation:spinIcon 0.5s ease; }
+  @keyframes spinIcon { to{transform:rotate(360deg)} }
+  .result-count { font-size:0.77rem; color:var(--text-dim); letter-spacing:0.08em; }
+
+  /* CARD */
+  .card-container { perspective:1200px; min-height:460px; }
+  .killer-card { background:var(--bg-card); border:1px solid var(--border-red); border-radius:20px; overflow:hidden; position:relative; opacity:0; transform:translateY(30px) scale(0.97); transition:opacity 0.45s ease,transform 0.45s ease; }
+  .killer-card.visible { opacity:1; transform:translateY(0) scale(1); }
+  .killer-card.flip-out { opacity:0; transform:translateY(-20px) scale(0.97); }
+  .killer-card::before { content:''; position:absolute; top:0; left:0; right:0; height:3px; background:linear-gradient(90deg,var(--rust),var(--red-bright),var(--gold),var(--red-bright),var(--rust)); background-size:200%; animation:shimmer 4s linear infinite; }
+  @keyframes shimmer { to{background-position:200% center} }
+
+  .card-header { display:grid; grid-template-columns:220px 1fr; min-height:240px; }
+  @media(max-width:600px){ .card-header{grid-template-columns:1fr;min-height:auto;} }
+
+  .killer-portrait { position:relative; background:#090910; display:flex; align-items:center; justify-content:center; overflow:hidden; min-height:240px; }
+  .killer-portrait img.portrait-img { width:100%; height:100%; object-fit:cover; object-position:top center; display:block; opacity:0.9; transition:opacity 0.3s,transform 0.4s; }
+  .killer-portrait:hover img.portrait-img { opacity:1; transform:scale(1.03); }
+  .portrait-placeholder { font-size:5rem; opacity:0.3; user-select:none; }
+  .portrait-overlay { position:absolute; inset:0; background:linear-gradient(to right,transparent 55%,var(--bg-card)); pointer-events:none; }
+  @media(max-width:600px){ .portrait-overlay{background:linear-gradient(to bottom,transparent 55%,var(--bg-card))} .killer-portrait{min-height:180px} }
+
+  .card-info { padding:24px 28px 20px; display:flex; flex-direction:column; gap:12px; }
+  .card-badges { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+  .tier-badge { padding:4px 14px; border-radius:6px; font-size:0.73rem; font-weight:900; letter-spacing:0.15em; text-transform:uppercase; }
+  .tier-Splus { background:rgba(255,0,255,0.18);   color:var(--splus-color); border:1px solid var(--splus-color); box-shadow:0 0 14px rgba(255,0,255,0.3); }
+  .tier-S     { background:rgba(255,60,60,0.18);   color:var(--s-color);     border:1px solid var(--s-color);     box-shadow:0 0 12px rgba(255,60,60,0.25); }
+  .tier-A     { background:rgba(255,204,0,0.18);   color:var(--a-color);     border:1px solid var(--a-color); }
+  .tier-B     { background:rgba(153,204,0,0.18);   color:var(--b-color);     border:1px solid var(--b-color); }
+  .tier-C     { background:rgba(77,166,255,0.18);  color:var(--c-color);     border:1px solid var(--c-color); }
+  .diff-badge { padding:4px 14px; border-radius:6px; font-size:0.73rem; font-weight:700; letter-spacing:0.1em; }
+  .diff-Легко  { background:rgba(60,179,113,0.15); color:var(--easy-color); border:1px solid rgba(60,179,113,0.4); }
+  .diff-Средне { background:rgba(255,165,0,0.15);  color:var(--med-color);  border:1px solid rgba(255,165,0,0.4); }
+  .diff-Сложно { background:rgba(231,76,60,0.15);  color:var(--hard-color); border:1px solid rgba(231,76,60,0.4); }
+
+  .killer-name { font-size:clamp(1.5rem,4vw,2.4rem); font-weight:900; line-height:1; letter-spacing:-0.02em; text-shadow:0 0 30px rgba(231,76,60,0.35); }
+  .killer-alias { font-size:0.78rem; color:var(--text-muted); letter-spacing:0.1em; text-transform:uppercase; }
+
+  .power-block { display:flex; align-items:flex-start; gap:14px; background:rgba(0,0,0,0.25); border:1px solid var(--border); border-radius:12px; padding:14px; }
+  .power-icon-wrap { width:56px; height:56px; min-width:56px; border-radius:10px; background:#1a1228; border:1px solid rgba(212,168,67,0.3); display:flex; align-items:center; justify-content:center; overflow:hidden; box-shadow:0 0 12px rgba(212,168,67,0.15); }
+  .power-icon-wrap img { width:100%; height:100%; object-fit:contain; filter:drop-shadow(0 0 6px rgba(212,168,67,0.4)); }
+  .power-icon-wrap .power-emoji { font-size:1.8rem; opacity:0.7; }
+  .power-text-wrap { flex:1; min-width:0; }
+  .killer-power-label { font-size:0.64rem; text-transform:uppercase; letter-spacing:0.2em; color:var(--text-dim); margin-bottom:3px; }
+  .killer-power-name { font-size:0.95rem; font-weight:700; color:var(--gold); margin-bottom:5px; }
+  .killer-power-desc { font-size:0.78rem; color:var(--text-muted); line-height:1.55; }
+
+  .meta-reason { margin:0 28px; padding:13px 17px; background:rgba(192,57,43,0.07); border-left:3px solid var(--red); border-radius:0 8px 8px 0; font-size:0.79rem; color:var(--text-muted); line-height:1.65; }
+  .meta-reason strong { color:var(--red-bright); }
+  @media(max-width:600px){ .meta-reason{margin:0 14px;} }
+
+  .build-section { padding:20px 28px 28px; }
+  @media(max-width:600px){ .build-section{padding:14px;} }
+  .build-title { font-size:0.7rem; text-transform:uppercase; letter-spacing:0.2em; color:var(--text-muted); margin-bottom:14px; display:flex; align-items:center; gap:12px; }
+  .build-title::before { content:'🔧'; font-size:0.9rem; }
+  .build-title::after  { content:''; flex:1; height:1px; background:var(--border); }
+
+  .perks-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:12px; }
+  @media(max-width:480px){ .perks-grid{grid-template-columns:1fr;} }
+  .perk-card { background:var(--bg-card2); border:1px solid var(--border); border-radius:12px; padding:13px; display:flex; gap:12px; align-items:flex-start; transition:border-color 0.25s,box-shadow 0.25s; overflow:hidden; }
+  .perk-card:hover { border-color:var(--rust); box-shadow:0 4px 20px rgba(139,58,42,0.22); }
+  .perk-icon { width:48px; height:48px; min-width:48px; border-radius:9px; background:#1a1628; border:1px solid var(--border); display:flex; align-items:center; justify-content:center; font-size:1.3rem; overflow:hidden; position:relative; }
+  .perk-icon img { width:100%; height:100%; object-fit:cover; }
+  .perk-emoji { font-size:1.2rem; opacity:0.75; }
+  .perk-owner-tag { position:absolute; bottom:1px; right:2px; font-size:0.42rem; background:rgba(0,0,0,0.75); padding:1px 3px; border-radius:3px; color:var(--gold); white-space:nowrap; }
+  .perk-text { flex:1; min-width:0; }
+  .perk-name { font-size:0.82rem; font-weight:700; color:var(--text-main); margin-bottom:4px; line-height:1.2; }
+  .perk-desc { font-size:0.72rem; color:var(--text-muted); line-height:1.5; }
+  .perk-source { font-size:0.65rem; color:var(--text-dim); margin-top:4px; font-style:italic; }
+
+  .placeholder-state { display:flex; flex-direction:column; align-items:center; justify-content:center; min-height:420px; gap:18px; text-align:center; padding:40px; }
+  .placeholder-icon { font-size:5rem; opacity:0.12; animation:floatIcon 4s ease-in-out infinite; }
+  @keyframes floatIcon { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-12px)} }
+  .placeholder-text { color:var(--text-dim); font-size:0.88rem; line-height:1.8; }
+  .placeholder-text .pt-big { font-size:1.1rem; color:var(--text-muted); font-weight:600; margin-bottom:6px; display:block; }
+
+  .empty-state { text-align:center; padding:80px 20px; color:var(--text-dim); }
+  .empty-icon { font-size:4rem; margin-bottom:16px; opacity:0.35; }
+  .empty-state p { font-size:0.88rem; margin-top:6px; }
+
+  footer { text-align:center; padding:20px; color:var(--text-dim); font-size:0.7rem; letter-spacing:0.08em; border-top:1px solid var(--border); margin-top:40px; }
+  footer a { color:var(--rust-light); text-decoration:none; }
+  footer a:hover { color:var(--red-bright); }
+  ::-webkit-scrollbar { width:5px; height:5px; }
+  ::-webkit-scrollbar-track { background:var(--bg-dark); }
+  ::-webkit-scrollbar-thumb { background:var(--rust); border-radius:3px; }
+  ::-webkit-scrollbar-thumb:hover { background:var(--red); }
+
+  @media(max-width:768px) {
+    .filters-grid { grid-template-columns:1fr; }
+    .card-info { padding:18px; }
+    .meta-reason { margin:0 14px; }
+  }
+</style>
+</head>
+<body>
+<div class="fog-layer"></div>
+<div class="scanlines"></div>
+<div class="app-wrapper">
+
+  <header>
+    <span class="header-icon">🩸</span>
+    <h1 class="site-title">DBD Killer Selector</h1>
+    <p class="site-subtitle">Dead by Daylight · 41 убийца · Мета 2026 · Патч 8.8.x</p>
+    <div class="header-divider"></div>
+  </header>
+
+  <div class="tier-legend">
+    <div class="tier-legend-item"><div class="tier-dot dot-splus"></div><span><b style="color:var(--splus-color)">S+</b> — Бляздец даже без аддонов</span></div>
+    <div class="tier-legend-item"><div class="tier-dot dot-s"></div><span><b style="color:var(--s-color)">S</b> — Ваще норм и так и так</span></div>
+    <div class="tier-legend-item"><div class="tier-dot dot-a"></div><span><b style="color:var(--a-color)">A</b> — Норм, без аддонов</span></div>
+    <div class="tier-legend-item"><div class="tier-dot dot-b"></div><span><b style="color:var(--b-color)">B</b> — Норм, аддоны нужны</span></div>
+    <div class="tier-legend-item"><div class="tier-dot dot-c"></div><span><b style="color:var(--c-color)">C</b> — Душно, но есть аддоны</span></div>
+  </div>
+
+  <!-- FILTERS -->
+  <section class="filters-section">
+    <div class="filters-title">Фильтры для случайного выбора</div>
+    <div class="filters-grid">
+      <div class="filter-group">
+        <label>Сложность</label>
+        <div class="filter-buttons" id="diffFilters">
+          <button class="filter-btn" data-diff="Легко">🟢 Легко</button>
+          <button class="filter-btn" data-diff="Средне">🟡 Средне</button>
+          <button class="filter-btn" data-diff="Сложно">🔴 Сложно</button>
+        </div>
+      </div>
+      <div class="filter-group">
+        <label>Тир (мета)</label>
+        <div class="filter-buttons" id="tierFilters">
+          <button class="filter-btn" data-tier="S+">💜 S+</button>
+          <button class="filter-btn" data-tier="S">❤️ S</button>
+          <button class="filter-btn" data-tier="A">💛 A</button>
+          <button class="filter-btn" data-tier="B">💚 B</button>
+          <button class="filter-btn" data-tier="C">💙 C</button>
+        </div>
+      </div>
+      <div class="filter-group" style="grid-column:1/-1">
+        <label>Поиск</label>
+        <div class="search-wrap">
+          <span class="search-icon">🔍</span>
+          <input class="search-input" id="searchInput" type="text" placeholder="Введи имя убийцы...">
+        </div>
+      </div>
+    </div>
+    <button class="filter-reset" id="resetFilters">✕ Сбросить фильтры</button>
+  </section>
+
+  <!-- BROWSE -->
+  <section class="browse-section">
+    <div class="browse-title">Выбрать убийцу вручную</div>
+    <div class="killer-select-wrap">
+      <select class="killer-select" id="killerSelect">
+        <option value="">— Выбери убийцу из списка —</option>
+      </select>
+    </div>
+    <button class="browse-btn" id="toggleGridBtn">
+      <span>🖼️</span> <span id="gridBtnText">Показать всех убийц</span>
+    </button>
+    <div class="killer-grid" id="killerGrid"></div>
+  </section>
+
+  <!-- ACTION -->
+  <div class="action-area">
+    <button class="roll-btn" id="rollBtn">
+      <span class="roll-icon">🎲</span>
+      Выбрать случайного Убийцу
+    </button>
+    <span class="result-count" id="resultCount"></span>
+  </div>
+
+  <!-- CARD -->
+  <div class="card-container">
+    <div class="killer-card visible" id="killerCard">
+      <div class="placeholder-state">
+        <div class="placeholder-icon">☠️</div>
+        <div class="placeholder-text">
+          <span class="pt-big">Выбери Убийцу</span>
+          <span>Нажми кнопку для случайного выбора</span>
+          <span>или выбери убийцу из списка / сетки выше.</span>
+          <span style="margin-top:10px;display:block;color:var(--text-dim);font-size:0.75rem;">База: 41 убийца · 5 тиров мета</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    <p>Тир-лист: патч <strong style="color:var(--rust-light)">8.8.x (2026)</strong> ·
+    Данные: <a href="https://deadbydaylight.fandom.com" target="_blank">DBD Wiki</a> ·
+    Неофициальный ресурс</p>
+  </footer>
+</div>
+
+<script>
+/* ================================================================
+   ИКОНКИ СПОСОБНОСТЕЙ — точное соответствие каждому убийце
+   Порядок убийц в игре (K01–K41):
+   K01 Trapper     → trap
+   K02 Wraith      → bell
+   K03 Hillbilly   → chainsaw
+   K04 Nurse       → breath
+   K05 Shape       → stalker1
+   K06 Hag         → blackenedCatalyst
+   K07 Doctor      → cartersSpark
+   K08 Huntress    → huntingHatchets
+   K09 Cannibal    → bubbasChainsaw
+   K10 Nightmare   → dreamDemon
+   K11 Pig         → jigsawsBaptism
+   K12 Clown       → gasBomb
+   K13 Spirit      → yamaokasHaunting
+   K14 Legion      → feralFrenzy
+   K15 Plague      → vilePurge
+   K16 GhostFace   → nightShroud
+   K17 Demogorgon  → ofTheAbyss
+   K18 Oni         → yamaokasWrath
+   K19 Deathslinger→ theRedeemer
+   K20 Executioner → ritesOfJudgement
+   K21 Blight      → blightedCorruption
+   K22 Twins       → bloodBond
+   K23 Trickster   → showstopper
+   K24 Nemesis     → t-Virus
+   K25 Cenobite    → summonsOfPain
+   K26 Artist      → birdsOfTorment
+   K27 Onryo       → delugeOfFear
+   K28 Dredge      → reignOfDarkness
+   K29 Mastermind  → virulentBound
+   K30 Knight      → guardiaCompagna
+   K31 SkullMerch  → eyesInTheSky
+   K32 Singularity → quantumInstantiation
+   K33 Xenomorph   → hiddenPursuit
+   K35 Unknown     → uvx
+   K36 Lich        → vileDarkness
+   K37 DarkLord    → K37_Shapeshift
+   K38 Houndmaster → scentOfBlood
+   K39 Ghoul       → oneEyedTerror
+   K40 Animatronic → playtimesOver
+   K41 Krasue      → (последняя в списке)
+   ================================================================ */
+
+const BASE = "https://static.wikia.nocookie.net/deadbydaylight_gamepedia_en/images/";
+
+const PWR = {
+  trap:        BASE+"0/0f/IconPowers_trap.png",
+  bell:        BASE+"f/f4/IconPowers_bell.png",
+  chainsaw:    BASE+"b/b1/IconPowers_chainsaw.png",
+  breath:      BASE+"6/6f/IconPowers_breath.png",
+  stalker:     BASE+"1/1f/IconPowers_stalker1.png",
+  catalyst:    BASE+"6/62/IconPowers_blackenedCatalyst.png",
+  spark:       BASE+"5/50/IconPowers_cartersSpark.png",
+  hatchets:    BASE+"e/e5/IconPowers_huntingHatchets.png",
+  bubbaSaw:    BASE+"7/79/IconPowers_bubbasChainsaw.png",
+  dream:       BASE+"3/3a/IconPowers_dreamDemon.png",
+  jigsaw:      BASE+"b/b0/IconPowers_jigsawsBaptism.png",
+  gasBomb:     BASE+"5/51/IconPowers_gasBomb.png",
+  haunting:    BASE+"b/bb/IconPowers_yamaokasHaunting.png",
+  frenzy:      BASE+"e/e8/IconPowers_feralFrenzy.png",
+  vilePurge:   BASE+"f/fd/IconPowers_vilePurge.png",
+  nightShroud: BASE+"2/27/IconPowers_nightShroud.png",
+  abyss:       BASE+"a/a9/IconPowers_ofTheAbyss.png",
+  wrath:       BASE+"6/66/IconPowers_yamaokasWrath.png",
+  redeemer:    BASE+"6/6e/IconPowers_theRedeemer.png",
+  rites:       BASE+"d/d5/IconPowers_ritesOfJudgement.png",
+  blightCorr:  BASE+"f/fe/IconPowers_blightedCorruption.png",
+  bloodBond:   BASE+"2/28/IconPowers_bloodBond.png",
+  showstopper: BASE+"f/fb/IconPowers_showstopper.png",
+  tVirus:      BASE+"b/b4/IconPowers_t-Virus.png",
+  summons:     BASE+"4/4d/IconPowers_summonsOfPain.png",
+  birds:       BASE+"6/63/IconPowers_birdsOfTorment.png",
+  deluge:      BASE+"8/85/IconPowers_delugeOfFear.png",
+  reign:       BASE+"4/49/IconPowers_reignOfDarkness.png",
+  virulent:    BASE+"1/1d/IconPowers_virulentBound.png",
+  guardia:     BASE+"c/c4/IconPowers_guardiaCompagna.png",
+  eyesSky:     BASE+"c/c6/IconPowers_eyesInTheSky.png",
+  quantum:     BASE+"d/df/IconPowers_quantumInstantiation.png",
+  hiddenPurs:  BASE+"b/b7/IconPowers_hiddenPursuit.png",
+  uvx:         BASE+"6/61/IconPowers_uvx.png",
+  vileDark:    BASE+"2/23/IconPowers_VileDarkness.png",
+  shapeshift:  BASE+"a/a9/IconPowers_K37_Shapeshift.png",
+  scentBlood:  BASE+"d/df/IconPowers_scentOfBlood.png",
+  oneEyed:     BASE+"7/77/IconPowers_oneEyedTerror.png",
+  playtime:    BASE+"b/bd/IconPowers_playtimesOver.png",
+};
+
+const PORT = {
+  nurse:       BASE+"3/3b/K04_TheNurse_Portrait.png/revision/latest?cb=20240517102916",
+  trapper:     BASE+"8/81/K01_TheTrapper_Portrait.png/revision/latest?cb=20240517102906",
+  wraith:      BASE+"c/c2/K02_TheWraith_Portrait.png/revision/latest?cb=20240517102909",
+  hillbilly:   BASE+"2/24/K03_TheHillbilly_Portrait.png/revision/latest?cb=20240517102913",
+  shape:       BASE+"b/b5/K05_TheShape_Portrait.png/revision/latest?cb=20240517102953",
+  hag:         BASE+"c/c7/K06_TheHag_Portrait.png/revision/latest?cb=20240517102957",
+  doctor:      BASE+"5/58/K07_TheDoctor_Portrait.png/revision/latest?cb=20240517103001",
+  huntress:    BASE+"f/f1/K08_TheHuntress_Portrait.png/revision/latest?cb=20240517103005",
+  cannibal:    BASE+"6/6f/K09_TheCannibal_Portrait.png/revision/latest?cb=20240517102942",
+  nightmare:   BASE+"d/d5/K10_TheNightmare_Portrait.png/revision/latest?cb=20240517103015",
+  pig:         BASE+"5/5c/K11_ThePig_Portrait.png/revision/latest?cb=20240517103021",
+  clown:       BASE+"d/d1/K12_TheClown_Portrait.png/revision/latest?cb=20240517103029",
+  spirit:      BASE+"f/f1/K13_TheSpirit_Portrait.png/revision/latest?cb=20240517103034",
+  legion:      BASE+"5/53/K14_TheLegion_Portrait.png/revision/latest?cb=20240517103043",
+  plague:      BASE+"f/fe/K15_ThePlague_Portrait.png/revision/latest?cb=20240517103048",
+  ghostface:   BASE+"d/d1/K16_TheGhostFace_Portrait.png/revision/latest?cb=20240517103053",
+  demogorgon:  BASE+"7/75/K17_TheDemogorgon_Portrait.png/revision/latest?cb=20240517103057",
+  oni:         BASE+"8/80/K18_TheOni_Portrait.png/revision/latest?cb=20240517103106",
+  deathslinger:BASE+"a/ac/K19_TheDeathslinger_Portrait.png/revision/latest?cb=20240517103108",
+  executioner: BASE+"c/c9/K20_TheExecutioner_Portrait.png/revision/latest?cb=20240517103116",
+  blightK:     BASE+"1/1f/K21_TheBlight_Portrait.png/revision/latest?cb=20240517103126",
+  twins:       BASE+"1/17/K22_TheTwins_Portrait.png/revision/latest?cb=20240517102938",
+  trickster:   BASE+"c/c9/K23_TheTrickster_Portrait.png/revision/latest?cb=20240517102949",
+  nemesis:     BASE+"6/6f/K24_TheNemesis_Portrait.png/revision/latest?cb=20240517103009",
+  cenobite:    BASE+"3/3b/K25_TheCenobite_Portrait.png/revision/latest?cb=20240517103027",
+  artist:      BASE+"0/01/K26_TheArtist_Portrait.png/revision/latest?cb=20240517103041",
+  onryo:       BASE+"5/5f/K27_TheOnryo_Portrait.png/revision/latest?cb=20240517103045",
+  dredge:      BASE+"7/7e/K28_TheDredge_Portrait.png/revision/latest?cb=20240517103050",
+  wesker:      BASE+"e/ec/K29_TheMastermind_Portrait.png/revision/latest?cb=20240517103054",
+  knight:      BASE+"6/69/K30_TheKnight_Portrait.png/revision/latest?cb=20240517103100",
+  skullmerch:  BASE+"6/64/K31_TheSkullMerchant_Portrait.png/revision/latest?cb=20240517103102",
+  singularity: BASE+"2/24/K32_TheSingularity_Portrait.png/revision/latest?cb=20240517103113",
+  xenomorph:   BASE+"6/64/K33_TheXenomorph_Portrait.png/revision/latest?cb=20240517103121",
+  unknown:     BASE+"5/51/K35_TheUnknown_Portrait.png/revision/latest?cb=20240517102932",
+  lich:        BASE+"f/f0/K36_TheLich_Portrait.png/revision/latest?cb=20240517102944",
+  darkLord:    BASE+"6/62/K37_TheDarkLord_Portrait.png/revision/latest?cb=20240806171117",
+  houndmaster: BASE+"9/96/K38_TheHoundmaster_Portrait.png/revision/latest?cb=20241107164729",
+  ghoul:       BASE+"c/c9/K39_TheGhoul_Portrait.png/revision/latest?cb=20250516092323",
+  animatronic: BASE+"0/02/K40_TheAnimatronic_Portrait.png/revision/latest?cb=20250527205857",
+  krasue:      BASE+"9/93/K41_TheKrasue_Portrait.png/revision/latest?cb=20251205012535",
+};
+
+/* ================================================================
+   БАЗА УБИЙЦ — 41 персонаж, тиры по тир-листу с картинки
+   Каждый убийца получает СВОЮ иконку способности (powerImg)
+   соответствующую его силе из DBD Wiki
+   ================================================================ */
+const KILLERS = [
+
+  /* ══ S+ ══ */
+  {
+    id:"nurse", name:"Медсестра", alias:"Sally Smithson · The Nurse",
+    tier:"S+", difficulty:"Сложно",
+    powerImg:PWR.breath,       /* K04 — breath (Blink) */
+    powerName:"Цепь цепного дыхания",
+    powerDesc:"Телепортируется сквозь любые стены до 5 раз подряд. Единственный убийца, полностью игнорирующий карту тайлов. Максимальный потолок мастерства.",
+    portrait:PORT.nurse, portraitEmoji:"👩",
+    metaReason:"Медсестра — <strong>абсолютный S+ без аддонов</strong>. Телепорт стабилизирован после 8.6. Ни один тайл не спасает при корректном управлении рывками.",
+    build:[
+      {name:"Скорбящая сестра",   perkEmoji:"💨", owner:"Медсестра", desc:"Exhausted 40 сек. после поражения телепортом. Лишает Sprint Burst и аналогов."},
+      {name:"Пробуждение памяти", perkEmoji:"👁️", owner:"Любой",     desc:"Ауры геней с прогрессом >70% видны постоянно. Контроль финала."},
+      {name:"Дух мщения",         perkEmoji:"🌀", owner:"Дух",       desc:"После разрушения палета следующий удар накладывает Exhaustion."},
+      {name:"Скованные цепью",    perkEmoji:"⛓️", owner:"Ведьма",    desc:"При переносе — -8% к скорости ремонта на всю команду."}
+    ]
+  },
+
+  /* ══ S ══ */
+  {
+    id:"blight", name:"Мор (Паразит)", alias:"Тальбот Граймс · The Blight",
+    tier:"S", difficulty:"Сложно",
+    powerImg:PWR.blightCorr,   /* K21 — blightedCorruption */
+    powerName:"Спешка (Blighted Corruption)",
+    powerDesc:"Серия из до 5 стремительных рывков с отскоками от препятствий. Строит сложные маршруты атаки в тайлах. Потолок мастерства бесконечен.",
+    portrait:PORT.blightK, portraitEmoji:"🧪",
+    metaReason:"Паразит стабильно <strong>S-тир</strong>. Стабилизация физики отскоков в 8.7. Лучший убийца карты без аддонов при знании тайлов.",
+    build:[
+      {name:"Феромоны расщепления",perkEmoji:"💉", owner:"Паразит",  desc:"После удара в конце серии — ослепление на 3 сек., новая серия немедленно."},
+      {name:"Ожог",                perkEmoji:"🌡️", owner:"Паразит",  desc:"Каждый использованный палет — аура Выжившего на 6 сек."},
+      {name:"Скованные цепью",     perkEmoji:"⛓️", owner:"Ведьма",   desc:"При переносе — -8% к ремонту команды."},
+      {name:"Нет выхода",          perkEmoji:"🚪", owner:"Трюкач",   desc:"Блокирует оба ворот на 20 сек. при финале."}
+    ]
+  },
+  {
+    id:"plague", name:"Чума", alias:"Adiris · The Plague",
+    tier:"S", difficulty:"Средне",
+    powerImg:PWR.vilePurge,    /* K15 — vilePurge */
+    powerName:"Фонтаны скверны (Vile Purge)",
+    powerDesc:"Заражает Выживших через рвоту. В режиме Кровавой рвоты — дальнобойная атака-проджектайл сквозь тайлы. Контролирует скверные фонтаны по всей карте.",
+    portrait:PORT.plague, portraitEmoji:"🏺",
+    metaReason:"После реворка системы болезни в 8.6 <strong>Чума в S-тире</strong>. Кровавая рвота сквозь тайлы делает большинство петель опасными.",
+    build:[
+      {name:"Подношение духам",    perkEmoji:"🩸", owner:"Чума",     desc:"Выздоровевшие от болезни оставляют кровавый след 90 сек."},
+      {name:"Пустая утеха",        perkEmoji:"🫀", owner:"Художница",desc:"Аура Выжившего видна 10 сек. после выздоровления."},
+      {name:"Нет выхода",          perkEmoji:"🚪", owner:"Трюкач",   desc:"Блокирует ворота на 20 сек."},
+      {name:"Страх неизвестного",  perkEmoji:"❓", owner:"Неведомое",desc:"Выжившие без активных заданий получают галлюцинации."}
+    ]
+  },
+  {
+    id:"ghoul", name:"Гуль", alias:"Кен Канеки · The Ghoul",
+    tier:"S", difficulty:"Средне",
+    powerImg:PWR.oneEyed,      /* K39 — oneEyedTerror */
+    powerName:"Кагунэ (One-Eyed Terror)",
+    powerDesc:"Атакует органическими щупальцами-кагунэ на расстоянии, совершает рывки-захваты и карабкается по препятствиям. Уникальная вертикальная мобильность.",
+    portrait:PORT.ghoul, portraitEmoji:"🦑",
+    metaReason:"Гуль (коллаб Tokyo Ghoul) <strong>сразу вошёл в S-тир</strong>. Вертикальная мобильность уникальна для DBD. Кагунэ-рывок обходит стандартные петли.",
+    build:[
+      {name:"Инстинкт охотника",   perkEmoji:"🦴", owner:"Гуль",     desc:"После рывка кагунэ — аура ближайшего Выжившего видна 5 сек."},
+      {name:"Агония",              perkEmoji:"😩", owner:"Они",      desc:"Крик при переходе в Агонию. Мгновенная позиция цели."},
+      {name:"Нет выхода",          perkEmoji:"🚪", owner:"Трюкач",   desc:"Блокирует ворота на 20 сек."},
+      {name:"Безжалостный охотник",perkEmoji:"🪝", owner:"Трэппер",  desc:"Съём с крюка на 4 сек. быстрее."}
+    ]
+  },
+  {
+    id:"wesker", name:"Мастер (Вескер)", alias:"Альберт Вескер · The Mastermind",
+    tier:"S", difficulty:"Средне",
+    powerImg:PWR.virulent,     /* K29 — virulentBound */
+    powerName:"Манипуляция уроборосом (Virulent Bound)",
+    powerDesc:"Рывок-захват сквозь тайлы на 8 метров с броском Выжившего об стену. Заражает вирусом Уроборос. Встроенное иммунное окно после промаха.",
+    portrait:PORT.wesker, portraitEmoji:"🕶️",
+    metaReason:"Вескер — <strong>лучший всесезонный убийца S-тира 2026</strong>. Рывок обходит большинство петель. Бафф 8.5: уменьшено время восстановления после промаха.",
+    build:[
+      {name:"Безжалостный охотник",perkEmoji:"🪝", owner:"Трэппер",  desc:"Съём с крюка на 4 сек. быстрее."},
+      {name:"Скрытая угроза",      perkEmoji:"🫥", owner:"Обманщик", desc:"Ауры Выживших на генераторах в 32 м видны каждые 15 сек."},
+      {name:"Неукротимый",         perkEmoji:"🔥", owner:"Хиллбилли",desc:"После захвата: +5% скорость на 15 сек."},
+      {name:"Скованные цепью",     perkEmoji:"⛓️", owner:"Ведьма",   desc:"При переносе — -8% к ремонту."}
+    ]
+  },
+  {
+    id:"unknown", name:"Неведомое", alias:"The Unknown",
+    tier:"S", difficulty:"Средне",
+    powerImg:PWR.uvx,          /* K35 — uvx */
+    powerName:"UVX / Галлюциногенный проектор",
+    powerDesc:"Размещает до 3 иллюзий-HUD по карте. Выжившие без очищения получают Hallucination. Телепорт к иллюзиям даёт ускорение.",
+    portrait:PORT.unknown, portraitEmoji:"👁️",
+    metaReason:"Неведомое — <strong>психологический S-тир патча 8.8</strong>. Галлюцинации разбивают команду. Тотальный контроль карты через телепорт.",
+    build:[
+      {name:"Рассеивание тьмы",    perkEmoji:"🌑", owner:"Неведомое",desc:"Иллюзии существуют на 30 сек. дольше."},
+      {name:"Паранойя",            perkEmoji:"🔮", owner:"Психовед", desc:"Ауры Выживших в галлюцинации видны постоянно."},
+      {name:"Тихий охотник",       perkEmoji:"🔕", owner:"Обманщик", desc:"Terror Radius скрывается 6 сек. после телепорта."},
+      {name:"Нет выхода",          perkEmoji:"🚪", owner:"Трюкач",   desc:"Блокирует ворота на 20 сек."}
+    ]
+  },
+  {
+    id:"oni", name:"Они", alias:"Ямаока Каору · The Oni",
+    tier:"S", difficulty:"Средне",
+    powerImg:PWR.wrath,        /* K18 — yamaokasWrath */
+    powerName:"Демоническая ярость (Yamaoka's Wrath)",
+    powerDesc:"Поглощает кровь раненых Выживших, заполняя шкалу. В режиме Ярости — ускорение, Демонический рывок и мгновенное добивание одним ударом.",
+    portrait:PORT.oni, portraitEmoji:"👹",
+    metaReason:"<strong>Они — лучший снежный ком S-тира</strong>. При раненых Выживших шкала заполняется молниеносно. Демонический рывок в слабых тайлах не оставляет шансов.",
+    build:[
+      {name:"Духовная ярость",     perkEmoji:"🔱", owner:"Они",      desc:"Скорость наполнения шкалы Ярости +25%."},
+      {name:"Агония",              perkEmoji:"😩", owner:"Они",      desc:"Выжившие в радиусе 16 м при Агонии кричат."},
+      {name:"Безжалостный охотник",perkEmoji:"🪝", owner:"Трэппер",  desc:"Съём на 4 сек. быстрее."},
+      {name:"Нет выхода",          perkEmoji:"🚪", owner:"Трюкач",   desc:"Блокирует ворота. Они в Ярости в финале — летально."}
+    ]
+  },
+  {
+    id:"spirit", name:"Дух", alias:"Рин Ямато · The Spirit",
+    tier:"S", difficulty:"Сложно",
+    powerImg:PWR.haunting,     /* K13 — yamaokasHaunting */
+    powerName:"Фазовая прогулка (Yamaoka's Haunting)",
+    powerDesc:"Уходит в фазовый режим — невидима и движется быстрее. Слышит царапанье Выживших. Непредсказуема без звуковых контрмер.",
+    portrait:PORT.spirit, portraitEmoji:"👻",
+    metaReason:"<strong>Дух вернулась в S-тир</strong> после фиксов 8.7. Один из сильнейших убийц в 1v1 погоне.",
+    build:[
+      {name:"Дух мщения",          perkEmoji:"🌀", owner:"Дух",      desc:"После разрушения палета следующий удар накладывает Exhaustion."},
+      {name:"Камень преткновения", perkEmoji:"🪨", owner:"Дух",      desc:"Первые 30 сек. фазы: +4% скорость в фазовом режиме."},
+      {name:"Пробуждение памяти",  perkEmoji:"👁️", owner:"Любой",    desc:"Ауры геней с прогрессом >70% видны постоянно."},
+      {name:"Скованные цепью",     perkEmoji:"⛓️", owner:"Ведьма",   desc:"При переносе — -8% к ремонту."}
+    ]
+  },
+  {
+    id:"krasue", name:"Красу", alias:"The Krasue",
+    tier:"S", difficulty:"Средне",
+    powerImg:null,             /* K41 — иконка ещё не добавлена на Wiki */
+    powerEmoji:"💫",
+    powerName:"Парящая голова",
+    powerDesc:"Отделяет голову от тела — голова парит и движется независимо. Голова атакует Выживших в тёмных зонах. Уникальная механика двойного давления.",
+    portrait:PORT.krasue, portraitEmoji:"💫",
+    metaReason:"Красу (патч 8.9) <strong>вошла в S-тир</strong>. Раздельное управление головой и телом создаёт непредсказуемые ситуации двойного давления.",
+    build:[
+      {name:"Парящий кошмар",      perkEmoji:"🌀", owner:"Красу",    desc:"Голова летает на 3 м выше. Труднее заблокировать паллетом."},
+      {name:"Агония",              perkEmoji:"😩", owner:"Они",      desc:"Крик при атаке головы — мгновенная позиция второй жертвы."},
+      {name:"Нет выхода",          perkEmoji:"🚪", owner:"Трюкач",   desc:"Блокирует ворота на 20 сек."},
+      {name:"Безжалостный охотник",perkEmoji:"🪝", owner:"Трэппер",  desc:"Съём на 4 сек. быстрее."}
+    ]
+  },
+
+  /* ══ A ══ */
+  {
+    id:"artist", name:"Художница", alias:"Иóланта Витторе · The Artist",
+    tier:"A", difficulty:"Средне",
+    powerImg:PWR.birds,        /* K26 — birdsOfTorment */
+    powerName:"Птицы судьбы (Birds of Torment)",
+    powerDesc:"Выпускает стаи птиц в прямой линии. При касании Выжившего — взрыв, ранение. Перекрёстный огонь из нескольких стай.",
+    portrait:PORT.artist, portraitEmoji:"🐦",
+    metaReason:"<strong>Художница — сильный дальнобойный A-тир</strong>. Птицы перекрывают пространство и наказывают за прямолинейное движение.",
+    build:[
+      {name:"Пустая утеха",        perkEmoji:"🫀", owner:"Художница",desc:"Аура Выжившего видна 10 сек. после выздоровления."},
+      {name:"Стая воронов",        perkEmoji:"🦅", owner:"Художница",desc:"Стаи птиц перезаряжаются на 25% быстрее."},
+      {name:"Нет выхода",          perkEmoji:"🚪", owner:"Трюкач",   desc:"Блокирует ворота. Птицы через ворота = контроль финала."},
+      {name:"Пробуждение памяти",  perkEmoji:"👁️", owner:"Любой",    desc:"Горячие гени видны. Птицы прерывают ремонт издалека."}
+    ]
+  },
+  {
+    id:"singularity", name:"Сингулярность", alias:"HUX-A7-13 · The Singularity",
+    tier:"A", difficulty:"Сложно",
+    powerImg:PWR.quantum,      /* K32 — quantumInstantiation */
+    powerName:"Биопод (Quantum Instantiation)",
+    powerDesc:"Запускает биоподы-камеры по всей карте. Слипстримирует Выживших и телепортируется к ним мгновенно. Тотальный информационный контроль.",
+    portrait:PORT.singularity, portraitEmoji:"🤖",
+    metaReason:"<strong>Сингулярность — лучший информационный убийца A-тира</strong>. Бафф 8.7: уменьшено время остывания телепорта. Биоподы покрывают всю карту.",
+    build:[
+      {name:"Слежка",              perkEmoji:"📡", owner:"Сингулярность",desc:"Биоподы перезаряжаются на 20% быстрее."},
+      {name:"Нет выхода",          perkEmoji:"🚪", owner:"Трюкач",   desc:"Блокирует ворота. Телепорт к слипстримированному у ворот."},
+      {name:"Пробуждение памяти",  perkEmoji:"👁️", owner:"Любой",    desc:"Горячие гени видны — телепортируйся через биоподы."},
+      {name:"Скованные цепью",     perkEmoji:"⛓️", owner:"Ведьма",   desc:"При переносе — -8% к ремонту."}
+    ]
+  },
+  {
+    id:"animatronic", name:"Аниматроник", alias:"Монти · The Animatronic",
+    tier:"A", difficulty:"Легко",
+    powerImg:PWR.playtime,     /* K40 — playtimesOver */
+    powerName:"Система безопасности Fazbear (Playtime's Over)",
+    powerDesc:"Активирует камеры видеонаблюдения, отслеживая Выживших. При обнаружении — режим «Ночного дежурства» с повышенной скоростью и атакой криком.",
+    portrait:PORT.animatronic, portraitEmoji:"🐻",
+    metaReason:"Аниматроник (FNAF коллаб, патч 8.8) <strong>сразу A-тир</strong>. Система камер — полный контроль информации без усилий. Режим «Ночного дежурства» — эффективная анти-петельная механика.",
+    build:[
+      {name:"Ночное дежурство",    perkEmoji:"🎥", owner:"Аниматроник",desc:"Камеры активны на 15 сек. дольше."},
+      {name:"Пробуждение памяти",  perkEmoji:"👁️", owner:"Любой",    desc:"Горячие гени видны. Легко переключаться между камерами."},
+      {name:"Агония",              perkEmoji:"😩", owner:"Они",      desc:"Крик при Агонии — мгновенная инфа о побочных Выживших."},
+      {name:"Нет выхода",          perkEmoji:"🚪", owner:"Трюкач",   desc:"Блокирует ворота. Камеры у ворот = тотальный контроль."}
+    ]
+  },
+  {
+    id:"legion", name:"Легион", alias:"Фрэнк и Ко · The Legion",
+    tier:"A", difficulty:"Легко",
+    powerImg:PWR.frenzy,       /* K14 — feralFrenzy */
+    powerName:"Безумное веселье (Feral Frenzy)",
+    powerDesc:"Огромное ускорение, атака наносит Глубокую рану. Может атаковать нескольких Выживших подряд без потери режима. Сбрасывает прогресс лечения.",
+    portrait:PORT.legion, portraitEmoji:"🔪",
+    metaReason:"<strong>Легион — лучший генератор давления A-тира</strong>. Бафф 8.6: уменьшено штрафное время при многократных атаках. Глубокие раны на всей команде.",
+    build:[
+      {name:"Жажда крови",         perkEmoji:"🎭", owner:"Легион",   desc:"Скорость наполнения Ярости +15%."},
+      {name:"Боль воскрешения",    perkEmoji:"💊", owner:"Доктор",   desc:"Выжившие с Глубокой раной лечатся на 50% медленнее."},
+      {name:"Скованные цепью",     perkEmoji:"⛓️", owner:"Ведьма",   desc:"При переносе — -8% к ремонту."},
+      {name:"Нет выхода",          perkEmoji:"🚪", owner:"Трюкач",   desc:"Блокирует ворота."}
+    ]
+  },
+  {
+    id:"executioner", name:"Пирамидоголовый", alias:"Карающий · The Executioner",
+    tier:"A", difficulty:"Средне",
+    powerImg:PWR.rites,        /* K20 — ritesOfJudgement */
+    powerName:"Обряды судилища (Rites of Judgement)",
+    powerDesc:"Оставляет следы Скорби. Атака трезубцем через стены и палеты. Клетки Муки заменяют крючья — Выжившие выходят сами ценой смертельного состояния.",
+    portrait:PORT.executioner, portraitEmoji:"🔺",
+    metaReason:"<strong>Пирамидоголовый — топ A-тира</strong>. Клетки Муки создают уникальное давление. Трезубец через палеты меняет правила погони.",
+    build:[
+      {name:"Скорбь",              perkEmoji:"🌑", owner:"Пирамидоголовый",desc:"Следы Скорби появляются быстрее."},
+      {name:"Боль воскрешения",    perkEmoji:"💊", owner:"Доктор",   desc:"В Агонии лечатся на 50% медленнее."},
+      {name:"Нет выхода",          perkEmoji:"🚪", owner:"Трюкач",   desc:"Блокирует ворота + активные Клетки = летальный финал."},
+      {name:"Скованные цепью",     perkEmoji:"⛓️", owner:"Ведьма",   desc:"При переносе/Клетке — -8% к ремонту."}
+    ]
+  },
+  {
+    id:"knight", name:"Рыцарь", alias:"Тархос Ковач · The Knight",
+    tier:"A", difficulty:"Легко",
+    powerImg:PWR.guardia,      /* K30 — guardiaCompagna */
+    powerName:"Гвардия Фарнезе (Guardia Compagna)",
+    powerDesc:"Призывает стражников: Охотника, Карателя (ломает объекты) или Крестоносца (охотится в зоне). Двойное давление на разных участках карты.",
+    portrait:PORT.knight, portraitEmoji:"⚔️",
+    metaReason:"После переработки ИИ в 8.6 <strong>Рыцарь значительно усилился</strong>. Крестоносец удерживает зоны, Каратель ломает гени без игрока.",
+    build:[
+      {name:"Суровый надзиратель", perkEmoji:"🛡️", owner:"Рыцарь",  desc:"Стражники +20% к скорости поиска Выживших."},
+      {name:"Агония",              perkEmoji:"😩", owner:"Они",      desc:"При добивании стражника — аура Выжившего видна 6 сек."},
+      {name:"Скованные цепью",     perkEmoji:"⛓️", owner:"Ведьма",   desc:"При переносе — -8% к ремонту."},
+      {name:"Сохрани лучшее",      perkEmoji:"🏹", owner:"Охотница", desc:"Ауры Выживших в 96 м видны 3 сек. после крика Агонии."}
+    ]
+  },
+  {
+    id:"deathslinger", name:"Стрелок", alias:"Кейлеб Куинн · The Deathslinger",
+    tier:"A", difficulty:"Средне",
+    powerImg:PWR.redeemer,     /* K19 — theRedeemer */
+    powerName:"Адская катушка (The Redeemer)",
+    powerDesc:"Стреляет крюком с цепью на 18 метров. При попадании притягивает Выжившего и разрывает цепь ударом для ранения. Атакует через небольшие проёмы.",
+    portrait:PORT.deathslinger, portraitEmoji:"🤠",
+    metaReason:"<strong>Стрелок — лучший анти-петельный A-тир</strong>. Цепь уничтожает тактику оббегания палетов. Бафф 8.5: увеличена дальность без промаха.",
+    build:[
+      {name:"Смертельная хватка",  perkEmoji:"🎯", owner:"Стрелок",  desc:"После попадания цепью Выживший не может использовать Dash-перки 6 сек."},
+      {name:"Безжалостный охотник",perkEmoji:"🪝", owner:"Трэппер",  desc:"Съём с крюка на 4 сек. быстрее."},
+      {name:"Нет выхода",          perkEmoji:"🚪", owner:"Трюкач",   desc:"Блокирует ворота. Цепь в ворота = моментальный перехват."},
+      {name:"Пробуждение памяти",  perkEmoji:"👁️", owner:"Любой",    desc:"Горячие гени видны. Стрелок прерывает ремонт издалека."}
+    ]
+  },
+  {
+    id:"darkLord", name:"Тёмный Лорд (Дракула)", alias:"The Dark Lord · Дракула",
+    tier:"A", difficulty:"Средне",
+    powerImg:PWR.shapeshift,   /* K37 — K37_Shapeshift */
+    powerName:"Три формы (Shapeshift)",
+    powerDesc:"Переключается между тремя формами: человек (стандарт), волк (рывок+скорость), летучая мышь (воздушный обзор и телепортация). Максимальная тактическая гибкость.",
+    portrait:PORT.darkLord, portraitEmoji:"🧛",
+    metaReason:"<strong>Дракула — самый гибкий убийца A-тира</strong>. Форма мыши даёт тотальную информацию о карте, волчья форма ломает петли рывком. Бафф 8.7: переключение форм на 15% быстрее.",
+    build:[
+      {name:"Вампирский облик",    perkEmoji:"🦇", owner:"Дракула",  desc:"Переключение в форму мыши на 20% быстрее."},
+      {name:"Агония",              perkEmoji:"😩", owner:"Они",      desc:"Крик при Агонии — позиция Выжившего при посадке из формы мыши."},
+      {name:"Нет выхода",          perkEmoji:"🚪", owner:"Трюкач",   desc:"Блокирует ворота. Форма мыши над воротами = контроль."},
+      {name:"Скованные цепью",     perkEmoji:"⛓️", owner:"Ведьма",   desc:"При переносе — -8% к ремонту."}
+    ]
+  },
+  {
+    id:"houndmaster", name:"Дрессировщик собак", alias:"The Houndmaster · Снап",
+    tier:"A", difficulty:"Средне",
+    powerImg:PWR.scentBlood,   /* K38 — scentOfBlood */
+    powerName:"Команды питомцу Снапу (Scent of Blood)",
+    powerDesc:"Управляет боевым псом Снапом — поиск, атака, преследование. Снап пролезает под палетами. Двойное давление — убийца и пёс одновременно.",
+    portrait:PORT.houndmaster, portraitEmoji:"🐕",
+    metaReason:"<strong>Дрессировщик — уникальный A-тир с двойным давлением</strong>. Снап преследует второго Выжившего пока убийца несёт первого. Бафф ИИ в 8.8.",
+    build:[
+      {name:"Верный пёс",          perkEmoji:"🦮", owner:"Дрессировщик",desc:"Снап возвращается к Дрессировщику на 30% быстрее."},
+      {name:"Агония",              perkEmoji:"😩", owner:"Они",      desc:"Крик при атаке Снапа — мгновенная позиция жертвы."},
+      {name:"Безжалостный охотник",perkEmoji:"🪝", owner:"Трэппер",  desc:"Съём на 4 сек. быстрее."},
+      {name:"Скованные цепью",     perkEmoji:"⛓️", owner:"Ведьма",   desc:"При переносе — -8% к ремонту."}
+    ]
+  },
+  {
+    id:"huntress", name:"Охотница", alias:"Анна · The Huntress",
+    tier:"A", difficulty:"Средне",
+    powerImg:PWR.hatchets,     /* K08 — huntingHatchets */
+    powerName:"Метательные топоры (Hunting Hatchets)",
+    powerDesc:"Несёт до 5 топоров для броска на любое расстояние. Отличная дальнобойность. Требует прицеливания и учёта движения цели.",
+    portrait:PORT.huntress, portraitEmoji:"🪓",
+    metaReason:"<strong>Охотница — классика A-тира</strong>. Топоры наказывают за прямые линии. На открытых картах доминирует. После нерфа 8.4 чуть ослабела, но остаётся сильной.",
+    build:[
+      {name:"Сохрани лучшее",      perkEmoji:"🏹", owner:"Охотница", desc:"Ауры Выживших в 96 м видны 3 сек. после крика."},
+      {name:"Безжалостный охотник",perkEmoji:"🪝", owner:"Трэппер",  desc:"Съём на 4 сек. быстрее."},
+      {name:"Нет выхода",          perkEmoji:"🚪", owner:"Трюкач",   desc:"Блокирует ворота. Топор в ворота = финальный аккорд."},
+      {name:"Пробуждение памяти",  perkEmoji:"👁️", owner:"Любой",    desc:"Горячие гени видны. Охотница прерывает ремонт топором."}
+    ]
+  },
+  {
+    id:"xenomorph", name:"Ксеноморф", alias:"The Xenomorph · Чужой",
+    tier:"A", difficulty:"Средне",
+    powerImg:PWR.hiddenPurs,   /* K33 — hiddenPursuit */
+    powerName:"Хвост-копьё и Тоннели (Hidden Pursuit)",
+    powerDesc:"Атакует хвостом-копьём. Создаёт сеть подземных тоннелей для мгновенного перемещения. Может ползти на четырёх конечностях.",
+    portrait:PORT.xenomorph, portraitEmoji:"👾",
+    metaReason:"<strong>Ксеноморф — топ A-тира благодаря тоннельной сети</strong>. Перемещение под землёй лишает Выживших времени реакции. Хвостовая атака быстрее стандартной.",
+    build:[
+      {name:"Ярость тоннеля",      perkEmoji:"🕳️", owner:"Ксеноморф",desc:"Выход из тоннеля даёт +8% скорости на 5 сек."},
+      {name:"Пробуждение памяти",  perkEmoji:"👁️", owner:"Любой",    desc:"Горячие гени видны. Тоннель к нужному гену = мгновенное давление."},
+      {name:"Скованные цепью",     perkEmoji:"⛓️", owner:"Ведьма",   desc:"При переносе — -8% к ремонту."},
+      {name:"Нет выхода",          perkEmoji:"🚪", owner:"Трюкач",   desc:"Блокирует ворота."}
+    ]
+  },
+
+  /* ══ B ══ */
+  {
+    id:"hag", name:"Ведьма", alias:"Лиза Скогер · The Hag",
+    tier:"B", difficulty:"Сложно",
+    powerImg:PWR.catalyst,     /* K06 — blackenedCatalyst */
+    powerName:"Ловушки грязи (Blackened Catalyst)",
+    powerDesc:"Чертит руны-ловушки на земле. При активации Выжившим — телепортируется мгновенно. До 10 ловушек по карте. Контрится фонариком.",
+    portrait:PORT.hag, portraitEmoji:"🕯️",
+    metaReason:"<strong>Ведьма — B-тир (нужны аддоны)</strong>. С аддонами на телепорт создаёт невыносимое давление у геней и крючьев. Без аддонов легко контрится фонариком.",
+    build:[
+      {name:"Скованные цепью",     perkEmoji:"⛓️", owner:"Ведьма",   desc:"При переносе — -8% к ремонту. Ловушки давят пока Ведьма несёт."},
+      {name:"Нет выхода",          perkEmoji:"🚪", owner:"Трюкач",   desc:"Блокирует ворота. Ловушки у ворот + блокировка = контроль."},
+      {name:"Пробуждение памяти",  perkEmoji:"👁️", owner:"Любой",    desc:"Горячие гени видны. Ставь ловушки у приоритетных геней."},
+      {name:"Безжалостный охотник",perkEmoji:"🪝", owner:"Трэппер",  desc:"Съём на 4 сек. быстрее."}
+    ]
+  },
+  {
+    id:"trickster", name:"Трюкач", alias:"Чжи-ун Юн · The Trickster",
+    tier:"B", difficulty:"Средне",
+    powerImg:PWR.showstopper,  /* K23 — showstopper */
+    powerName:"Шоустоппер (Showstopper)",
+    powerDesc:"Бросает лезвия — при 8 стеках ранение. Режим Main Event для быстрого броска всего запаса. Слаб в закрытых тайлах, силён на открытых картах.",
+    portrait:PORT.trickster, portraitEmoji:"🎭",
+    metaReason:"<strong>Трюкач — B-тир (нужны аддоны)</strong>. С аддонами на количество лезвий и Main Event создаёт огромное давление на открытых картах.",
+    build:[
+      {name:"Взрывной финал",      perkEmoji:"🎆", owner:"Трюкач",   desc:"Main Event длится на 3 сек. дольше."},
+      {name:"Нет выхода",          perkEmoji:"🚪", owner:"Трюкач",   desc:"Блокирует ворота. Main Event через ворота = летальный финал."},
+      {name:"Пробуждение памяти",  perkEmoji:"👁️", owner:"Любой",    desc:"Горячие гени видны. Лезвия прерывают ремонт."},
+      {name:"Безжалостный охотник",perkEmoji:"🪝", owner:"Трэппер",  desc:"Съём на 4 сек. быстрее."}
+    ]
+  },
+  {
+    id:"clown", name:"Клоун", alias:"Джеффри Кампан · The Clown",
+    tier:"B", difficulty:"Легко",
+    powerImg:PWR.gasBomb,      /* K12 — gasBomb */
+    powerName:"Бутылки Иствинда и Тонкого (Gas Bomb)",
+    powerDesc:"Бросает бутылки: Иствинд замедляет и мешает видимости, Тонкий ускоряет Клоуна. Нужны аддоны на количество и эффекты.",
+    portrait:PORT.clown, portraitEmoji:"🤡",
+    metaReason:"<strong>Клоун — B-тир (нужны аддоны)</strong>. С аддонами на Тонкий создаёт комфортную погоню в сложных тайлах.",
+    build:[
+      {name:"Смесь Иствинда",      perkEmoji:"🍾", owner:"Клоун",    desc:"Бутылки замедляют Выживших дополнительно на 2 сек."},
+      {name:"Нет выхода",          perkEmoji:"🚪", owner:"Трюкач",   desc:"Блокирует ворота."},
+      {name:"Безжалостный охотник",perkEmoji:"🪝", owner:"Трэппер",  desc:"Съём на 4 сек. быстрее."},
+      {name:"Пробуждение памяти",  perkEmoji:"👁️", owner:"Любой",    desc:"Горячие гени видны. Бутылка к гену = прерывание."}
+    ]
+  },
+  {
+    id:"cannibal", name:"Бубба (Кожаное лицо)", alias:"Сальватор Бумбе · The Cannibal",
+    tier:"B", difficulty:"Легко",
+    powerImg:PWR.bubbaSaw,     /* K09 — bubbasChainsaw */
+    powerName:"Бензопила Бубба (Bubba's Chainsaw)",
+    powerDesc:"Рывок с бензопилой — мгновенное добивание при попадании. Контролируемое перегревание. Убийственно в коридорах и тесных помещениях.",
+    portrait:PORT.cannibal, portraitEmoji:"🔦",
+    metaReason:"<strong>Бубба — B-тир (нужны аддоны)</strong>. С аддонами на скорость заряда — мощная машина добивания в помещениях.",
+    build:[
+      {name:"Безжалостный охотник",perkEmoji:"🪝", owner:"Трэппер",  desc:"Съём на 4 сек. быстрее."},
+      {name:"Нет выхода",          perkEmoji:"🚪", owner:"Трюкач",   desc:"Блокирует ворота. Пила через ворота = летальный финал."},
+      {name:"Пробуждение памяти",  perkEmoji:"👁️", owner:"Любой",    desc:"Горячие гени видны."},
+      {name:"Скованные цепью",     perkEmoji:"⛓️", owner:"Ведьма",   desc:"При переносе — -8% к ремонту."}
+    ]
+  },
+  {
+    id:"nemesis", name:"Немезис", alias:"Nemesis T-Type",
+    tier:"B", difficulty:"Средне",
+    powerImg:PWR.tVirus,       /* K24 — t-Virus */
+    powerName:"Щупальце / Зомби T-Вирус",
+    powerDesc:"Атакует щупальцем на 6 метров, заражая вирусом. 2 стадии вируса = ранение одним ударом. 2 зомби бродят по карте.",
+    portrait:PORT.nemesis, portraitEmoji:"🧟",
+    metaReason:"<strong>Немезис — уверенный B-тир</strong>. Зомби создают давление без участия игрока. С аддонами на зомби — постоянное двойное давление. Щупальце бьёт через палеты.",
+    build:[
+      {name:"Мутация вируса",      perkEmoji:"🦠", owner:"Немезис",  desc:"Зомби +30% к скорости поиска."},
+      {name:"Агония",              perkEmoji:"😩", owner:"Они",      desc:"Крик при атаке зомби — позиция жертвы мгновенно."},
+      {name:"Безжалостный охотник",perkEmoji:"🪝", owner:"Трэппер",  desc:"Съём на 4 сек. быстрее."},
+      {name:"Нет выхода",          perkEmoji:"🚪", owner:"Трюкач",   desc:"Блокирует ворота. Зомби у ворот = контроль финала."}
+    ]
+  },
+  {
+    id:"ghostface", name:"Призрачное лицо", alias:"The Ghost Face",
+    tier:"B", difficulty:"Средне",
+    powerImg:PWR.nightShroud,  /* K16 — nightShroud */
+    powerName:"Ночной охотник (Night Shroud)",
+    powerDesc:"Стелс без Terror Radius. Наблюдает за Выжившими, накапливая метку «Помечен» — при 3 стеках следующий удар добивает мгновенно.",
+    portrait:PORT.ghostface, portraitEmoji:"👻",
+    metaReason:"<strong>Призрачное лицо — лучший стелс B-тир</strong>. Мгновенное добивание через метку. С аддонами на скорость наблюдения очень эффективен.",
+    build:[
+      {name:"Ночной преследователь",perkEmoji:"🌙", owner:"Призрачное лицо",desc:"Стелс-режим длится на 4 сек. дольше."},
+      {name:"Безжалостный охотник",perkEmoji:"🪝", owner:"Трэппер",  desc:"Съём на 4 сек. быстрее."},
+      {name:"Нет выхода",          perkEmoji:"🚪", owner:"Трюкач",   desc:"Блокирует ворота. Метка в стелсе у ворот = летальный финал."},
+      {name:"Пробуждение памяти",  perkEmoji:"👁️", owner:"Любой",    desc:"Горячие гени видны. Стелс к гену = сюрпризная атака."}
+    ]
+  },
+  {
+    id:"demogorgon", name:"Демогоргон", alias:"The Demogorgon",
+    tier:"B", difficulty:"Средне",
+    powerImg:PWR.abyss,        /* K17 — ofTheAbyss */
+    powerName:"Порталы / Из бездны (Of the Abyss)",
+    powerDesc:"Создаёт порталы для мгновенного перемещения по карте. Прыжок-атака «Пасть» на любую поверхность с уроном в точке приземления.",
+    portrait:PORT.demogorgon, portraitEmoji:"👹",
+    metaReason:"<strong>Демогоргон — B-тир (нужны аддоны)</strong>. С аддонами на порталы — сильная мобильность. Прыжок-атака в помещениях опасен и непредсказуем.",
+    build:[
+      {name:"Сеть порталов",       perkEmoji:"🌀", owner:"Демогоргон",desc:"Порталы закрываются на 25% медленнее."},
+      {name:"Нет выхода",          perkEmoji:"🚪", owner:"Трюкач",   desc:"Блокирует ворота. Портал у ворот = надёжный перехват."},
+      {name:"Безжалостный охотник",perkEmoji:"🪝", owner:"Трэппер",  desc:"Съём на 4 сек. быстрее."},
+      {name:"Агония",              perkEmoji:"😩", owner:"Они",      desc:"Крик при попадании Прыжком — позиция второй цели мгновенно."}
+    ]
+  },
+  {
+    id:"dredge", name:"Грязь", alias:"The Dredge",
+    tier:"B", difficulty:"Средне",
+    powerImg:PWR.reign,        /* K28 — reignOfDarkness */
+    powerName:"Сбор останков / Тьма (Reign of Darkness)",
+    powerDesc:"Телепортируется в шкафы по всей карте. В режиме «Ночи» — всё темнеет, Выжившие видят лишь несколько метров вокруг.",
+    portrait:PORT.dredge, portraitEmoji:"🌑",
+    metaReason:"<strong>Грязь — B-тир (нужны аддоны)</strong>. С аддонами на ночную фазу — непреодолимый контроль видимости. Без аддонов мобильность слабее.",
+    build:[
+      {name:"Погружение",          perkEmoji:"🌊", owner:"Грязь",    desc:"Телепорт в шкафы занимает на 20% меньше времени."},
+      {name:"Угрюмые сумерки",     perkEmoji:"🌃", owner:"Грязь",    desc:"Фаза Тьмы начинается на 30 сек. раньше."},
+      {name:"Нет выхода",          perkEmoji:"🚪", owner:"Трюкач",   desc:"Блокирует ворота. Телепорт в шкаф у ворот во Тьме = ловушка."},
+      {name:"Агония",              perkEmoji:"😩", owner:"Они",      desc:"Крик при Агонии. Во Тьме Выжившие не скрывают страха."}
+    ]
+  },
+  {
+    id:"cenobite", name:"Ченобит (Пинхед)", alias:"The Cenobite",
+    tier:"B", difficulty:"Средне",
+    powerImg:PWR.summons,      /* K25 — summonsOfPain */
+    powerName:"Повелитель боли (Summons of Pain)",
+    powerDesc:"Самонаводящиеся цепи ада замедляют Выживших. Ящик Лемаршана создаёт мини-задание — при провале все получают стаки цепей.",
+    portrait:PORT.cenobite, portraitEmoji:"📦",
+    metaReason:"<strong>Ченобит — B-тир (нужны аддоны)</strong>. С аддонами на цепи — замедление Выживших в погоне критически эффективно. Давление через Ящик заставляет отрываться от геней.",
+    build:[
+      {name:"Конфигурации хаоса",  perkEmoji:"🔗", owner:"Ченобит",  desc:"Ящик Лемаршана появляется на 30 сек. быстрее."},
+      {name:"Безжалостный охотник",perkEmoji:"🪝", owner:"Трэппер",  desc:"Съём на 4 сек. быстрее."},
+      {name:"Нет выхода",          perkEmoji:"🚪", owner:"Трюкач",   desc:"Блокирует ворота. Ящик + ворота = летальный финал."},
+      {name:"Пробуждение памяти",  perkEmoji:"👁️", owner:"Любой",    desc:"Горячие гени видны."}
+    ]
+  },
+  {
+    id:"onryo", name:"Онрё", alias:"Садако Ямамура · The Onryō",
+    tier:"B", difficulty:"Легко",
+    powerImg:PWR.deluge,       /* K27 — delugeOfFear */
+    powerName:"Проекция и Проклятие (Deluge of Fear)",
+    powerDesc:"Телепортируется между телевизорами. Проклинает Выживших — при 4 стеках мгновенный переход в Предсмертное. Нужны аддоны на конденсацию.",
+    portrait:PORT.onryo, portraitEmoji:"📺",
+    metaReason:"<strong>Онрё — B-тир (нужны аддоны)</strong>. С аддонами на скорость конденсации Проклятие накапливается стремительно. Телевизоры дают постоянную мобильность.",
+    build:[
+      {name:"Сигнал помех",        perkEmoji:"📡", owner:"Онрё",     desc:"Телевизоры перезаряжаются на 25% быстрее."},
+      {name:"Нет выхода",          perkEmoji:"🚪", owner:"Трюкач",   desc:"Блокирует ворота. Телепорт к ТВ у ворот = перехват."},
+      {name:"Пробуждение памяти",  perkEmoji:"👁️", owner:"Любой",    desc:"Горячие гени видны. Онрё телепортируется к нужному гену."},
+      {name:"Безжалостный охотник",perkEmoji:"🪝", owner:"Трэппер",  desc:"Съём на 4 сек. быстрее."}
+    ]
+  },
+  {
+    id:"lich", name:"Лич (Векна)", alias:"Векна · The Lich",
+    tier:"B", difficulty:"Средне",
+    powerImg:PWR.vileDark,     /* K36 — VileDarkness */
+    powerName:"Заклинания D&D (Vile Darkness)",
+    powerDesc:"Четыре заклинания: Кольцо полёта (левитация), Рука Мамы Луу (удар через стены), Ходок (телепорт), Невидимость Файлвис. Нужны аддоны на кулдаун.",
+    portrait:PORT.lich, portraitEmoji:"💀",
+    metaReason:"<strong>Лич — B-тир (нужны аддоны)</strong>. Без аддонов перезарядка долгая. С аддонами на Руку Мамы Луу — атаки через стены делают его уникальным.",
+    build:[
+      {name:"Арканный фокус",      perkEmoji:"🔮", owner:"Лич",      desc:"Перезарядка заклинаний на 20% быстрее."},
+      {name:"Агония",              perkEmoji:"😩", owner:"Они",      desc:"Крик при попадании Руки Мамы Луу — позиция цели мгновенно."},
+      {name:"Нет выхода",          perkEmoji:"🚪", owner:"Трюкач",   desc:"Блокирует ворота. Телепорт к воротам = перехват."},
+      {name:"Скованные цепью",     perkEmoji:"⛓️", owner:"Ведьма",   desc:"При переносе — -8% к ремонту."}
+    ]
+  },
+
+  /* ══ C ══ */
+  {
+    id:"skullmerch", name:"Торговка черепами", alias:"Хаку-Мэй Чо · The Skull Merchant",
+    tier:"C", difficulty:"Средне",
+    powerImg:PWR.eyesSky,      /* K31 — eyesInTheSky */
+    powerName:"Дроны наблюдения (Eyes in the Sky)",
+    powerDesc:"Запускает дроны, создающие зоны обнаружения. Накапливает Claw Traps на Выживших — снижают скорость бега и открывают ауры.",
+    portrait:PORT.skullmerch, portraitEmoji:"🦂",
+    metaReason:"<strong>Торговка — C-тир</strong> после нерфов 2025 года. Дроны легко обходятся. Даже с аддонами требует перегруппировки на нерфнутых механиках.",
+    build:[
+      {name:"Сканирование",        perkEmoji:"📡", owner:"Торговка", desc:"Дроны обнаруживают Выживших на 2 м дальше."},
+      {name:"Нет выхода",          perkEmoji:"🚪", owner:"Трюкач",   desc:"Блокирует ворота. Дрон у ворот + блокировка = контроль."},
+      {name:"Пробуждение памяти",  perkEmoji:"👁️", owner:"Любой",    desc:"Горячие гени видны. Расставь дроны у приоритетных геней."},
+      {name:"Скованные цепью",     perkEmoji:"⛓️", owner:"Ведьма",   desc:"При переносе — -8% к ремонту."}
+    ]
+  },
+  {
+    id:"nightmare", name:"Кошмар (Фредди Крюгер)", alias:"Фредди Крюгер · The Nightmare",
+    tier:"C", difficulty:"Легко",
+    powerImg:PWR.dream,        /* K10 — dreamDemon */
+    powerName:"Демон сна (Dream Demon)",
+    powerDesc:"Засыпляет Выживших — в режиме сна они видят иллюзорные палеты. Может телепортироваться к генераторам. Спящие видят ауру Фредди постоянно.",
+    portrait:PORT.nightmare, portraitEmoji:"💤",
+    metaReason:"<strong>Фредди — C-тир</strong>. Иллюзорные палеты слабо работают на высоком уровне. Телепорт полезен, но не компенсирует слабую погоню.",
+    build:[
+      {name:"Вечный сон",          perkEmoji:"😴", owner:"Фредди",   desc:"Выжившие засыпают на 10 сек. быстрее."},
+      {name:"Нет выхода",          perkEmoji:"🚪", owner:"Трюкач",   desc:"Блокирует ворота. Иллюзии у ворот создают панику."},
+      {name:"Пробуждение памяти",  perkEmoji:"👁️", owner:"Любой",    desc:"Горячие гени видны. Телепортируйся к приоритетным генам."},
+      {name:"Безжалостный охотник",perkEmoji:"🪝", owner:"Трэппер",  desc:"Съём на 4 сек. быстрее."}
+    ]
+  },
+  {
+    id:"doctor", name:"Доктор", alias:"Герман Картер · The Doctor",
+    tier:"C", difficulty:"Легко",
+    powerImg:PWR.spark,        /* K07 — cartersSpark */
+    powerName:"Искра Картера (Carter's Spark)",
+    powerDesc:"Накапливает безумие у Выживших — крики, иллюзии, потеря контроля. В Безумии III Выжившие кричат, открывая позицию.",
+    portrait:PORT.doctor, portraitEmoji:"⚡",
+    metaReason:"<strong>Доктор — C-тир</strong> с хорошей информацией. Безумие и крики раскрывают карту полностью. С аддонами на дальность — давление через стены.",
+    build:[
+      {name:"Статический взрыв",   perkEmoji:"⚡", owner:"Доктор",   desc:"Дальность ауры безумия +4 м."},
+      {name:"Боль воскрешения",    perkEmoji:"💊", owner:"Доктор",   desc:"В Агонии лечатся на 50% медленнее."},
+      {name:"Нет выхода",          perkEmoji:"🚪", owner:"Трюкач",   desc:"Блокирует ворота. Крики III Безумия у ворот = позиция мгновенно."},
+      {name:"Безжалостный охотник",perkEmoji:"🪝", owner:"Трэппер",  desc:"Съём на 4 сек. быстрее."}
+    ]
+  },
+  {
+    id:"wraith", name:"Призрак", alias:"Филип Оджомо · The Wraith",
+    tier:"C", difficulty:"Легко",
+    powerImg:PWR.bell,         /* K02 — bell */
+    powerName:"Колокол Вайлинга (Bell)",
+    powerDesc:"Переходит в невидимость через колокол. В невидимости перемещается быстрее. Звонок предупреждает Выживших — главный недостаток.",
+    portrait:PORT.wraith, portraitEmoji:"🔔",
+    metaReason:"<strong>Призрак — C-тир</strong> из-за слабой погони. Невидимость контрится по звуку колокола. С аддонами на скорость в невидимости — чуть лучше.",
+    build:[
+      {name:"Тихий охотник",       perkEmoji:"🔕", owner:"Обманщик", desc:"Terror Radius скрывается 6 сек. после выхода из невидимости."},
+      {name:"Нет выхода",          perkEmoji:"🚪", owner:"Трюкач",   desc:"Блокирует ворота."},
+      {name:"Пробуждение памяти",  perkEmoji:"👁️", owner:"Любой",    desc:"Горячие гени видны. Призрак быстро перемещается незаметно."},
+      {name:"Безжалостный охотник",perkEmoji:"🪝", owner:"Трэппер",  desc:"Съём на 4 сек. быстрее."}
+    ]
+  },
+  {
+    id:"pig", name:"Свинья (Аманда)", alias:"Аманда Янг · The Pig",
+    tier:"C", difficulty:"Средне",
+    powerImg:PWR.jigsaw,       /* K11 — jigsawsBaptism */
+    powerName:"Крещение Пилы (Jigsaw's Baptism)",
+    powerDesc:"Засада без Terror Radius. Надевает ловушки на поверженных Выживших — снимаются в ящиках рандомно. В финале при активных генераторах — смертоносны.",
+    portrait:PORT.pig, portraitEmoji:"🐷",
+    metaReason:"<strong>Свинья — C-тир</strong> из-за зависимости от рандома ловушек. Засада легко раскрывается. С аддонами на задержку ловушек создаёт давление в финале.",
+    build:[
+      {name:"Засада",              perkEmoji:"🐷", owner:"Свинья",   desc:"Скорость в режиме засады +10%."},
+      {name:"Нет выхода",          perkEmoji:"🚪", owner:"Трюкач",   desc:"Блокирует ворота. Активные ловушки + ворота = летальный финал."},
+      {name:"Безжалостный охотник",perkEmoji:"🪝", owner:"Трэппер",  desc:"Съём на 4 сек. быстрее."},
+      {name:"Скованные цепью",     perkEmoji:"⛓️", owner:"Ведьма",   desc:"При переносе — -8% к ремонту."}
+    ]
+  },
+  {
+    id:"twins", name:"Близнецы", alias:"Виктор и Шарлотта · The Twins",
+    tier:"C", difficulty:"Сложно",
+    powerImg:PWR.bloodBond,    /* K22 — bloodBond */
+    powerName:"Узы крови (Blood Bond)",
+    powerDesc:"Выпускает Виктора — прыгает на Выживших. Шарлотта ищет других. Переключение между персонажами. Виктор убивается фонариком или палетом.",
+    portrait:PORT.twins, portraitEmoji:"👫",
+    metaReason:"<strong>Близнецы — C-тир</strong> из-за уязвимости Виктора. С аддонами на скорость и прыжок Виктора двойное давление работает значительно лучше.",
+    build:[
+      {name:"Сила двоих",          perkEmoji:"👫", owner:"Близнецы", desc:"Виктор перезаряжается на 20% быстрее."},
+      {name:"Скованные цепью",     perkEmoji:"⛓️", owner:"Ведьма",   desc:"При переносе Шарлоттой — -8% к ремонту."},
+      {name:"Нет выхода",          perkEmoji:"🚪", owner:"Трюкач",   desc:"Блокирует ворота. Виктор у ворот = абсолютный контроль."},
+      {name:"Безжалостный охотник",perkEmoji:"🪝", owner:"Трэппер",  desc:"Съём на 4 сек. быстрее."}
+    ]
+  },
+  {
+    id:"shape", name:"Фигура (Майкл Майерс)", alias:"Майкл Майерс · The Shape",
+    tier:"C", difficulty:"Средне",
+    powerImg:PWR.stalker,      /* K05 — stalker1 */
+    powerName:"Зло внутри (Evil Within / Stalker)",
+    powerDesc:"Начинает без Terror Radius и без возможности убивать. Наблюдает за Выжившими, накапливая уровни Злобы. Тир III — мгновенное добивание.",
+    portrait:PORT.shape, portraitEmoji:"🔪",
+    metaReason:"<strong>Майкл — C-тир</strong> из-за медленного старта. С аддонами на ускорение накопления — конкурентоспособен. Мгновенное добивание в Тир III — сильнейший финал.",
+    build:[
+      {name:"Помни меня",          perkEmoji:"🎃", owner:"Майкл",    desc:"Каждый крюк на уникальной цели +4 сек. к открыванию ворот (макс. 16)."},
+      {name:"Нет выхода",          perkEmoji:"🚪", owner:"Трюкач",   desc:"Блокирует ворота + Помни меня = максимальное время на финал."},
+      {name:"Безжалостный охотник",perkEmoji:"🪝", owner:"Трэппер",  desc:"Съём на 4 сек. быстрее."},
+      {name:"Тихий охотник",       perkEmoji:"🔕", owner:"Обманщик", desc:"Terror Radius скрывается 6 сек. Наблюдай незаметно."}
+    ]
+  },
+  {
+    id:"hillbilly", name:"Хиллбилли", alias:"Макс Томпсон · The Hillbilly",
+    tier:"C", difficulty:"Средне",
+    powerImg:PWR.chainsaw,     /* K03 — chainsaw */
+    powerName:"Бензопила (Chainsaw)",
+    powerDesc:"Мощный рывок с бензопилой — мгновенное добивание при попадании. Требует точного управления. Перегрев ограничивает частоту использования.",
+    portrait:PORT.hillbilly, portraitEmoji:"⚙️",
+    metaReason:"<strong>Хиллбилли — C-тир</strong> после нерфов перегрева. Рывок контрится любым паллетом. С аддонами на снижение перегрева — опаснее на полуоткрытых картах.",
+    build:[
+      {name:"Неукротимый",         perkEmoji:"🔥", owner:"Хиллбилли",desc:"После удара пилой: +5% скорость на 15 сек."},
+      {name:"Нет выхода",          perkEmoji:"🚪", owner:"Трюкач",   desc:"Блокирует ворота. Пила по прямой через ворота = финальный ужас."},
+      {name:"Пробуждение памяти",  perkEmoji:"👁️", owner:"Любой",    desc:"Горячие гени видны. Рывок к открытому гену = прерывание."},
+      {name:"Безжалостный охотник",perkEmoji:"🪝", owner:"Трэппер",  desc:"Съём на 4 сек. быстрее."}
+    ]
+  },
+  {
+    id:"trapper", name:"Охотник (Ловушечник)", alias:"Эван Макмиллан · The Trapper",
+    tier:"C", difficulty:"Легко",
+    powerImg:PWR.trap,         /* K01 — trap */
+    powerName:"Медвежьи капканы (Bear Trap)",
+    powerDesc:"Расставляет медвежьи капканы по карте. Выжившие в капкане застревают и кричат. Иконическое лицо DBD. Предсказуем на высоком уровне.",
+    portrait:PORT.trapper, portraitEmoji:"🪤",
+    metaReason:"<strong>Охотник — C-тир</strong> из-за предсказуемости. С аддонами на скорость расстановки — заметно лучше. Лучший выбор для обучения базовым механикам DBD.",
+    build:[
+      {name:"Зоркий",              perkEmoji:"🔭", owner:"Трэппер",  desc:"Видишь ауры капканов, активированных Выжившими."},
+      {name:"Безжалостный охотник",perkEmoji:"🪝", owner:"Трэппер",  desc:"Съём на 4 сек. быстрее."},
+      {name:"Нет выхода",          perkEmoji:"🚪", owner:"Трюкач",   desc:"Блокирует ворота. Капканы у ворот = классический финальный трюк."},
+      {name:"Агония",              perkEmoji:"😩", owner:"Они",      desc:"Крик при попадании в капкан — мгновенная позиция жертвы."}
+    ]
+  }
+
+]; // конец KILLERS
+
+/* ================================================================
+   STATE
+   ================================================================ */
+const state = {
+  activeDiffs:[], activeTiers:[],
+  searchQuery:'', currentKiller:null,
+  isAnimating:false, gridOpen:false
+};
+
+const rollBtn       = document.getElementById('rollBtn');
+const killerCard    = document.getElementById('killerCard');
+const resultCount   = document.getElementById('resultCount');
+const resetFilters  = document.getElementById('resetFilters');
+const searchInput   = document.getElementById('searchInput');
+const killerSelect  = document.getElementById('killerSelect');
+const toggleGridBtn = document.getElementById('toggleGridBtn');
+const gridBtnText   = document.getElementById('gridBtnText');
+const killerGrid    = document.getElementById('killerGrid');
+
+/* ── Инициализация select и grid ── */
+function buildSelectAndGrid(){
+  const tiers = ['S+','S','A','B','C'];
+  const labels = {'S+':'S+ — Бляздец даже без аддонов','S':'S — Ваще норм и так и так','A':'A — Норм, без аддонов','B':'B — Норм, аддоны нужны','C':'C — Душно, но есть аддоны'};
+  tiers.forEach(tier=>{
+    const group = document.createElement('optgroup');
+    group.label = labels[tier];
+    KILLERS.filter(k=>k.tier===tier).forEach(k=>{
+      const opt = document.createElement('option');
+      opt.value = k.id;
+      opt.textContent = `${k.name}`;
+      group.appendChild(opt);
+    });
+    killerSelect.appendChild(group);
+  });
+
+  KILLERS.forEach(k=>{
+    const item = document.createElement('div');
+    item.className = 'killer-grid-item';
+    item.dataset.id = k.id;
+    const tierClass = k.tier==='S+'?'Splus':k.tier;
+    item.innerHTML=`
+      <div class="killer-grid-portrait">
+        ${k.portrait?`<img src="${k.portrait}" alt="${k.name}" loading="lazy" onerror="this.parentElement.innerHTML='<span style=\\"font-size:1.4rem\\">${k.portraitEmoji}</span>'">`:`<span style="font-size:1.4rem">${k.portraitEmoji}</span>`}
+      </div>
+      <div class="killer-grid-name">${k.name}</div>
+      <div class="killer-grid-tier gtier-${tierClass}">${k.tier}</div>`;
+    item.addEventListener('click',()=>{
+      document.querySelectorAll('.killer-grid-item').forEach(el=>el.classList.remove('active-pick'));
+      item.classList.add('active-pick');
+      killerSelect.value = k.id;
+      animateCard(k);
+    });
+    killerGrid.appendChild(item);
+  });
+}
+
+/* ── Toggle grid ── */
+toggleGridBtn.addEventListener('click',()=>{
+  state.gridOpen = !state.gridOpen;
+  killerGrid.classList.toggle('open', state.gridOpen);
+  gridBtnText.textContent = state.gridOpen ? 'Скрыть список убийц' : 'Показать всех убийц';
+});
+
+/* ── Select change ── */
+killerSelect.addEventListener('change',()=>{
+  const id = killerSelect.value;
+  if(!id)return;
+  const k = KILLERS.find(x=>x.id===id);
+  if(k){
+    document.querySelectorAll('.killer-grid-item').forEach(el=>{
+      el.classList.toggle('active-pick', el.dataset.id===id);
+    });
+    animateCard(k);
+  }
+});
+
+/* ── Filters ── */
+document.getElementById('diffFilters').addEventListener('click',e=>{
+  const btn=e.target.closest('.filter-btn'); if(!btn)return;
+  toggleFilter(state.activeDiffs,btn.dataset.diff,btn); updateResultCount();
+});
+document.getElementById('tierFilters').addEventListener('click',e=>{
+  const btn=e.target.closest('.filter-btn'); if(!btn)return;
+  toggleFilter(state.activeTiers,btn.dataset.tier,btn); updateResultCount();
+});
+searchInput.addEventListener('input',e=>{
+  state.searchQuery=e.target.value.toLowerCase().trim(); updateResultCount();
+});
+resetFilters.addEventListener('click',()=>{
+  state.activeDiffs.length=0; state.activeTiers.length=0; state.searchQuery='';
+  searchInput.value='';
+  document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));
+  updateResultCount();
+});
+
+function toggleFilter(arr,val,btn){
+  const idx=arr.indexOf(val);
+  if(idx===-1){arr.push(val);btn.classList.add('active');}
+  else{arr.splice(idx,1);btn.classList.remove('active');}
+}
+
+function getFiltered(){
+  return KILLERS.filter(k=>{
+    const dOK=state.activeDiffs.length===0||state.activeDiffs.includes(k.difficulty);
+    const tOK=state.activeTiers.length===0||state.activeTiers.includes(k.tier);
+    const nOK=!state.searchQuery||k.name.toLowerCase().includes(state.searchQuery)||k.alias.toLowerCase().includes(state.searchQuery);
+    return dOK&&tOK&&nOK;
+  });
+}
+
+function updateResultCount(){
+  const pool=getFiltered();
+  const hasF=state.activeDiffs.length>0||state.activeTiers.length>0||state.searchQuery;
+  resultCount.textContent=hasF?`Подходит убийц: ${pool.length} из ${KILLERS.length}`:`Всего убийц в базе: ${KILLERS.length}`;
+}
+
+/* ── Roll ── */
+rollBtn.addEventListener('click',()=>{
+  if(state.isAnimating)return;
+  const pool=getFiltered();
+  if(!pool.length){showEmpty();return;}
+  const candidates=pool.length>1?pool.filter(k=>!state.currentKiller||k.id!==state.currentKiller.id):pool;
+  const k=candidates[Math.floor(Math.random()*candidates.length)];
+  killerSelect.value=k.id;
+  document.querySelectorAll('.killer-grid-item').forEach(el=>{
+    el.classList.toggle('active-pick',el.dataset.id===k.id);
+  });
+  animateCard(k);
+});
+
+function animateCard(killer){
+  state.isAnimating=true;
+  rollBtn.classList.add('spinning');
+  killerCard.classList.remove('visible');
+  killerCard.classList.add('flip-out');
+  setTimeout(()=>{
+    state.currentKiller=killer;
+    renderKiller(killer);
+    killerCard.classList.remove('flip-out');
+    void killerCard.offsetWidth;
+    killerCard.classList.add('visible');
+    state.isAnimating=false;
+    rollBtn.classList.remove('spinning');
+    killerCard.scrollIntoView({behavior:'smooth',block:'nearest'});
+  },380);
+}
+
+/* ── Render ── */
+function tierCssClass(tier){ return tier==='S+'?'tier-Splus':'tier-'+tier; }
+
+function renderKiller(k){
+  const portraitHTML=k.portrait
+    ?`<img class="portrait-img" src="${k.portrait}" alt="${k.name}" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';">
+       <span class="portrait-placeholder" style="display:none;">${k.portraitEmoji}</span>`
+    :`<span class="portrait-placeholder">${k.portraitEmoji}</span>`;
+
+  const powerIconHTML=k.powerImg
+    ?`<img src="${k.powerImg}" alt="${k.powerName}" loading="lazy">`
+    :`<span class="power-emoji">${k.powerEmoji||'⚡'}</span>`;
+
+  const perksHTML=k.build.map(p=>`
+    <div class="perk-card">
+      <div class="perk-icon">
+        <span class="perk-emoji">${p.perkEmoji}</span>
+        <span class="perk-owner-tag">${p.owner}</span>
+      </div>
+      <div class="perk-text">
+        <div class="perk-name">${p.name}</div>
+        <div class="perk-desc">${p.desc}</div>
+        <div class="perk-source">Источник: ${p.owner}</div>
+      </div>
+    </div>`).join('');
+
+  killerCard.innerHTML=`
+    <div class="card-header">
+      <div class="killer-portrait">
+        ${portraitHTML}
+        <div class="portrait-overlay"></div>
+      </div>
+      <div class="card-info">
+        <div class="card-badges">
+          <span class="tier-badge ${tierCssClass(k.tier)}">${k.tier}-ТИР</span>
+          <span class="diff-badge diff-${k.difficulty}">${k.difficulty}</span>
+        </div>
+        <div>
+          <h2 class="killer-name">${k.name}</h2>
+          <p class="killer-alias">${k.alias}</p>
+        </div>
+        <div class="power-block">
+          <div class="power-icon-wrap">${powerIconHTML}</div>
+          <div class="power-text-wrap">
+            <div class="killer-power-label">Уникальная сила</div>
+            <div class="killer-power-name">${k.powerName}</div>
+            <div class="killer-power-desc">${k.powerDesc}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="meta-reason">
+      <strong>📊 Мета-обоснование:</strong> ${k.metaReason}
+    </div>
+    <div class="build-section">
+      <div class="build-title">Рекомендуемый билд · Патч 8.8.x · 2026</div>
+      <div class="perks-grid">${perksHTML}</div>
+    </div>`;
+}
+
+function showEmpty(){
+  killerCard.classList.remove('visible');
+  killerCard.classList.add('flip-out');
+  setTimeout(()=>{
+    killerCard.innerHTML=`<div class="empty-state"><div class="empty-icon">🔍</div><p>Ни один убийца не подходит под выбранные фильтры.</p><p>Попробуй сбросить или изменить параметры.</p></div>`;
+    killerCard.classList.remove('flip-out');
+    void killerCard.offsetWidth;
+    killerCard.classList.add('visible');
+    state.isAnimating=false;
+    rollBtn.classList.remove('spinning');
+  },380);
+}
+
+/* ── INIT ── */
+buildSelectAndGrid();
+updateResultCount();
+</script>
+</body>
+</html>
